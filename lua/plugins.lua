@@ -44,14 +44,14 @@ vim.diagnostic.config({
 require('lazy').setup({
   'nvim-treesitter/nvim-treesitter',
   {'prettier/vim-prettier', build = 'yarn install' },
+  -- CLRS colorscheme is local: see colors/clrs.lua. No plugin needed.
   {
-    'maxmx03/solarized.nvim',
+    name = 'clrs',
+    dir = vim.fn.stdpath('config'),
     lazy = false,
     priority = 1000,
     config = function()
-      vim.o.background = 'light' -- or 'light'
-
-      vim.cmd.colorscheme 'solarized'
+      vim.cmd.colorscheme('clrs')
     end,
   },
 
@@ -218,7 +218,7 @@ require('lazy').setup({
     config = function ()
         require('lualine').setup {
             options = {
-                theme = 'solarized_light',
+                theme = 'clrs',
             }
         }
     end,
