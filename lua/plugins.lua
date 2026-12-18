@@ -14,6 +14,14 @@ if not (vim.uv or vim.loop).fs_stat(lazypath) then
 end
 vim.opt.rtp:prepend(lazypath)
 
+-- Falcon (Crowdstrike) sweeps /var/folders, deleting nvim's tempdir mid-session
+-- and causing hangs. Keep temp files under ~/.cache where EDR leaves them alone.
+local nvim_tmp = vim.fn.expand("~/.cache/nvim-tmp")
+vim.fn.mkdir(nvim_tmp, "p")
+vim.env.TMPDIR = nvim_tmp
+
+vim.lsp.log.set_level("warn")
+
 -- Make sure to setup `mapleader` and `maplocalleader` before
 -- loading lazy.nvim so that mappings are correct.
 -- This is also a good place to setup other settings (vim.opt)
@@ -42,7 +50,21 @@ vim.diagnostic.config({
 })
 
 require('lazy').setup({
-  'nvim-treesitter/nvim-treesitter',
+  {
+    'nvim-treesitter/nvim-treesitter',
+    branch = 'main',
+    lazy = false,
+    build = ':TSUpdate',
+    config = function()
+      require('nvim-treesitter').install({
+        'go', 'gomod', 'hcl', 'terraform', 'rust', 'lua', 'markdown', 'markdown_inline',
+      })
+      vim.api.nvim_create_autocmd('FileType', {
+        pattern = { 'go', 'gomod', 'hcl', 'terraform', 'rust', 'lua', 'markdown' },
+        callback = function() vim.treesitter.start() end,
+      })
+    end,
+  },
   {'prettier/vim-prettier', build = 'yarn install' },
   -- CLRS colorscheme is local: see colors/clrs.lua. No plugin needed.
   {
@@ -194,6 +216,12 @@ require('lazy').setup({
       -- calling `setup` is optional for customization
       local actions = require "fzf-lua.actions"
       require("fzf-lua").setup({
+          files = {
+              fd_opts = [[--color=never --type f --type l --hidden --follow --exclude .git]],
+          },
+          grep = {
+              rg_opts = [[--column --line-number --no-heading --color=always --smart-case --max-columns=4096 --follow -e]],
+          },
           actions = {
               files = {
                 ["enter"]  = actions.file_switch_or_edit,
@@ -242,7 +270,7 @@ require('lazy').setup({
 })
 
 vim.api.nvim_create_autocmd("FileType", {
-  pattern = { "terraform", "hcl" },
+  pattern = { "terraform", "terraform-vars", "tf", "hcl" },
   callback = function()
     vim.bo.expandtab = true
     vim.bo.shiftwidth = 2
